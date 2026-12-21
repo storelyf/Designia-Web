@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cotizador</title>
+<script>
+/* ===== DATOS DEL PROSPECTO: para adaptar la muestra, copia este archivo y cambia solo este bloque ===== */
+const DATOS = {
+  empresa: 'Tu empresa',
+  rubro: 'Mangueras, fajas y conexiones industriales',
+  color: '#F2B705',        // color de marca
+  textoColor: '#16262D',   // texto sobre ese color: oscuro si el color es claro, #FFFFFF si es oscuro
+  whatsapp: '',            // con código de país, ej. 51999999999. Vacío: deja elegir el contacto
+  validezDias: 7,
+  igv: 0.18,
+  // precios sin IGV: [desde esta cantidad, precio unitario en soles]
+  productos: [
+    { id: 'A', nombre: 'Manguera hidráulica 1/2"', detalle: 'Dos mallas de acero', unidad: 'metro', precios: [[1, 28], [20, 25.5], [100, 22.9]] },
+    { id: 'B', nombre: 'Manguera de succión 2"', detalle: 'Agua y lodo, espiral rígida', unidad: 'metro', precios: [[1, 34], [30, 30.5]] },
+    { id: 'C', nombre: 'Faja en V, perfil B-60', detalle: 'Transmisión de motor', unidad: 'unidad', precios: [[1, 26], [10, 23]] },
+    { id: 'D', nombre: 'Acople rápido 1/2"', detalle: 'Juego macho y hembra', unidad: 'juego', precios: [[1, 42], [12, 37.5]] },
+    { id: 'E', nombre: 'Abrazadera de perno 2"', detalle: 'Acero inoxidable', unidad: 'unidad', precios: [[1, 9.5], [50, 7.8]] }
+  ]
+};
+/* ===== FIN DE LOS DATOS ===== */
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{--tinta:#16262D;--gris:#50636B;--linea:#C3CED2;--piso:#E3E9EB;--papel:#fff;--alerta:#A32A12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--piso);color:var(--tinta);font:400 17px/1.45 Barlow,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1466B8;outline-offset:2px}
+[hidden]{display:none!important}
+.barra{background:var(--marca);color:var(--sobre);padding:16px 32px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}
+.barra strong{font-size:24px;font-weight:700;line-height:1.15;display:block}
+.vistas{display:flex;gap:4px}
+.vistas button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;min-height:44px;font-weight:600;cursor:pointer}
+.vistas button[aria-pressed=true]{border-color:currentColor}
+main{max-width:1240px;margin:0 auto;padding:36px 32px 64px}
+h1{font-size:34px;line-height:1.12;font-weight:700;margin:0 0 8px;text-wrap:balance}
+.bajada{margin:0 0 28px;color:var(--gris);max-width:58ch}
+.cotizar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:48px;align-items:start}
+.producto{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:18px 0;border-top:1px solid var(--linea)}
+.producto b{font-weight:600;font-size:19px;display:block}
+.producto span{color:var(--gris);font-size:16px}
+.ahorro{grid-column:1/-1;font-size:16px;margin:0;font-weight:500}
+.cantidad{display:flex;background:var(--papel);border:1px solid var(--gris);border-radius:4px}
+.cantidad button{width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}
+.cantidad button:hover{background:var(--piso)}
+.cantidad input{width:64px;border:0;border-inline:1px solid var(--linea);text-align:center;font-weight:600;background:none;border-radius:0;appearance:textfield;-moz-appearance:textfield}
+.cantidad input::-webkit-inner-spin-button{appearance:none;margin:0}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--linea);padding-top:24px;margin-top:6px}
+.datos label{font-weight:500}
+.datos input{display:block;width:100%;margin-top:4px;min-height:46px;padding:8px 12px;background:var(--papel);border:1px solid var(--gris);border-radius:4px}
+.hoja{background:var(--papel);padding:32px;border-top:10px solid var(--marca);position:sticky;top:20px;box-shadow:0 18px 32px -22px #16262d99}
+.hoja header{display:flex;justify-content:space-between;gap:16px;margin-bottom:20px}
+.hoja h2{font-size:22px;line-height:1.2;margin:0}
+.hoja header p,.para{margin:2px 0 0;color:var(--gris);font-size:16px;overflow-wrap:anywhere}
+.hoja header div:last-child{text-align:right;flex:none}
+table{width:100%;border-collapse:collapse}
+.hoja th{font-weight:500;color:var(--gris);font-size:15px;text-align:left;padding:8px 0;border-bottom:2px solid var(--tinta)}
+.hoja td{padding:10px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+.hoja td small{display:block;color:var(--gris);font-size:15px}
+.n{text-align:right!important;white-space:nowrap;padding-left:12px!important}
+.vacia{padding:34px 0;color:var(--gris);border-block:1px solid var(--linea);margin:0}
+.sumas{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:4px 20px}
+.sumas dd{margin:0;text-align:right}
+.sumas .t{font-size:28px;font-weight:700;line-height:1.2;margin-top:6px}
+.nota{font-size:15px;color:var(--gris);margin:16px 0 0}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.boton{min-height:48px;padding:10px 20px;border-radius:4px;border:1px solid var(--tinta);background:none;font-weight:600;cursor:pointer}
+.boton.lleno{background:var(--tinta);color:#fff;flex:1 1 200px}
+.boton:hover{text-decoration:underline;text-underline-offset:3px}
+.aviso{margin:12px 0 0;font-weight:500;min-height:1.45em}
+.aviso.mal{color:var(--alerta)}
+.movil{display:none}
+.lista{background:var(--papel);overflow-x:auto}
+.lista table{min-width:820px}
+.lista th,.lista td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--linea)}
+.lista th{font-weight:500;color:var(--gris)}
+.lista tr.urge td:first-child{box-shadow:inset 6px 0 var(--marca)}
+.lista td small{display:block;color:var(--gris);font-size:15px}
+.lista select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--gris);border-radius:4px;background:var(--papel);color:inherit}
+.pie{max-width:1240px;margin:0 auto;padding:0 32px 40px;color:var(--gris);font-size:16px}
+@media(max-width:960px){.cotizar{grid-template-columns:minmax(0,1fr);gap:32px}.hoja{position:static;scroll-margin-top:12px}}
+@media(max-width:600px){
+  .barra,main,.pie{padding-inline:18px}.barra{padding-block:12px 4px}main{padding-top:24px}h1{font-size:28px}.hoja{padding:22px 18px}.datos{grid-template-columns:1fr}
+  .producto{gap:4px 12px}.cantidad input{width:50px}
+  .movil{display:flex;position:sticky;bottom:0;margin:0 -18px;padding:10px 18px;background:var(--tinta);color:#fff;justify-content:space-between;align-items:center;gap:12px;z-index:2}
+  .movil a{color:inherit;font-weight:600;padding:10px 0}
+}
+@media print{@page{margin:16mm}body{background:#fff}.barra,.pedido,.acciones,.aviso,.movil,#seguimiento{display:none!important}main{padding:0}.cotizar{display:block}.pie{padding:0}.hoja{box-shadow:none;padding:24px 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="barra">
+  <div><strong id="empresa"></strong><span id="rubro"></span></div>
+  <div class="vistas" role="group" aria-label="Vista">
+    <button type="button" data-vista="cotizar" aria-pressed="true">Lo que ve tu cliente</button>
+    <button type="button" data-vista="seguimiento" aria-pressed="false">Lo que ve tu equipo</button>
+  </div>
+</div>
+
+<main>
+  <section id="cotizar" class="cotizar">
+    <div class="pedido">
+      <h1>Arma tu cotización</h1>
+      <p class="bajada">Elige las cantidades y la cotización se completa al instante. Puedes recibirla por WhatsApp o guardarla en PDF.</p>
+      <div id="productos"></div>
+      <div class="datos">
+        <label>Tu nombre<input id="nombre" autocomplete="name" maxlength="80"></label>
+        <label>Empresa (opcional)<input id="cliente" autocomplete="organization" maxlength="80"></label>
+      </div>
+    </div>
+    <article class="hoja" id="hoja" aria-label="Cotización">
+      <header>
+        <div><h2 id="h-empresa"></h2><p id="h-para"></p></div>
+        <div><h2 id="h-numero"></h2><p id="h-fecha"></p></div>
+      </header>
+      <div id="detalle"></div>
+      <p class="nota" id="h-validez"></p>
+      <div class="acciones">
+        <button type="button" class="boton lleno" id="enviar">Enviar por WhatsApp</button>
+        <button type="button" class="boton" id="pdf">Guardar en PDF</button>
+      </div>
+      <p class="aviso" id="aviso" role="status"></p>
+    </article>
+    <div class="movil"><span>Total <b id="m-total"></b></span><a href="#hoja">Ver cotización</a></div>
+  </section>
+
+  <section id="seguimiento" hidden>
+    <h1 id="s-titulo"></h1>
+    <p class="bajada">Cada cotización enviada queda registrada aquí. Las que llevan dos días o más sin respuesta suben al inicio de la lista.</p>
+    <div class="lista"><table>
+      <thead><tr><th>Cotización</th><th>Cliente</th><th class="n">Total</th><th>Enviada</th><th>Estado</th><th>Siguiente paso</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table></div>
+    <p class="aviso" id="aviso-s" role="status"></p>
+  </section>
+</main>
+<p class="pie">Muestra preparada por Designia360. Los productos, precios y clientes son de ejemplo.</p>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const soles = c => 'S/\u00a0' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fecha = d => new Date(d).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+const DIA = 864e5;
+
+// Todo se calcula en céntimos para no arrastrar decimales
+function precioPara(p, cant) { return Math.round(p.precios.filter(([min]) => cant >= min).pop()[1] * 100); }
+function calcular(cant, productos, igv) {
+  const lineas = productos.filter(p => cant[p.id] > 0).map(p => {
+    const unit = precioPara(p, cant[p.id]);
+    return { p, cant: cant[p.id], unit, total: unit * cant[p.id] };
+  });
+  const sub = lineas.reduce((s, l) => s + l.total, 0), imp = Math.round(sub * igv);
+  return { lineas, sub, imp, total: sub + imp };
+}
+{ // autoprueba: si falla, sale en la consola
+  const p = [{ id: 'x', precios: [[1, 10], [10, 8.5]] }];
+  console.assert(calcular({ x: 9 }, p, .18).total === 10620, 'precio normal');
+  console.assert(calcular({ x: 10 }, p, .18).total === 10030, 'precio por volumen');
+  console.assert(calcular({ x: 0 }, p, .18).total === 0, 'vacía');
+}
+
+const CLAVE = 'cotizador:' + DATOS.empresa;
+const cant = {};
+let lista = cargar(), enviada = null;
+
+// shortcut: las cotizaciones viven solo en este navegador, usar una base de datos cuando haya un cliente real
+function cargar() {
+  try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (Array.isArray(g)) return g; } catch {}
+  const hace = d => Date.now() - d * DIA;
+  return [
+    { num: 1, quien: 'Rosa', cliente: 'Taller de ejemplo', total: 118472, fecha: hace(4), estado: 'Sin respuesta' },
+    { num: 2, quien: 'Martín', cliente: 'Constructora de ejemplo', total: 354000, fecha: hace(2), estado: 'Sin respuesta' },
+    { num: 3, quien: 'Elena', cliente: 'Agrícola de ejemplo', total: 67260, fecha: hace(1), estado: 'Aceptada' }
+  ];
+}
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch {} }
+const numero = n => 'N.º ' + String(n).padStart(4, '0');
+const siguiente = () => Math.max(0, ...lista.map(c => c.num)) + 1;
+
+function abrirWhatsApp(texto) {
+  return window.open('https://wa.me/' + DATOS.whatsapp + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+}
+
+function pintarProductos() {
+  $('productos').innerHTML = DATOS.productos.map(p => `
+    <div class="producto" data-id="${esc(p.id)}">
+      <div><b>${esc(p.nombre)}</b><span>${esc(p.detalle)}. <span class="precio"></span></span></div>
+      <div class="cantidad">
+        <button type="button" data-paso="-1" aria-label="Quitar uno: ${esc(p.nombre)}">−</button>
+        <input type="number" min="0" max="9999" step="1" inputmode="numeric" value="0" aria-label="Cantidad: ${esc(p.nombre)}">
+        <button type="button" data-paso="1" aria-label="Agregar uno: ${esc(p.nombre)}">+</button>
+      </div>
+      <p class="ahorro" hidden></p>
+    </div>`).join('');
+}
+
+function pintar() {
+  const r = calcular(cant, DATOS.productos, DATOS.igv);
+  DATOS.productos.forEach(p => {
+    const el = document.querySelector(`.producto[data-id="${CSS.escape(p.id)}"]`), n = cant[p.id] || 0;
+    el.querySelector('.precio').textContent = `${soles(precioPara(p, Math.max(n, 1)))} por ${p.unidad}`;
+    const prox = p.precios.find(([min]) => min > n), a = el.querySelector('.ahorro');
+    a.hidden = !(n && prox);
+    if (n && prox) a.textContent = `Desde ${prox[0]}, baja a ${soles(Math.round(prox[1] * 100))} por ${p.unidad}.`;
+  });
+  const quien = $('nombre').value.trim(), cli = $('cliente').value.trim();
+  $('h-para').textContent = quien || cli ? 'Para ' + [quien, cli].filter(Boolean).join(', ') : DATOS.rubro;
+  $('h-numero').textContent = numero(enviada || siguiente());
+  $('h-fecha').textContent = fecha(Date.now());
+  $('h-validez').textContent = `Precios válidos hasta el ${fecha(Date.now() + DATOS.validezDias * DIA)}.`;
+  $('m-total').textContent = soles(r.total);
+  $('detalle').innerHTML = !r.lineas.length
+    ? '<p class="vacia">Agrega un producto para ver el precio aquí.</p>'
+    : `<table><thead><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Importe</th></tr></thead><tbody>${r.lineas.map(l =>
+        `<tr><td>${esc(l.p.nombre)}<small>${soles(l.unit)} por ${esc(l.p.unidad)}</small></td><td class="n">${l.cant}</td><td class="n">${soles(l.total)}</td></tr>`).join('')}</tbody></table>
+       <dl class="sumas"><dt>Subtotal</dt><dd>${soles(r.sub)}</dd><dt>IGV (${Math.round(DATOS.igv * 100)}%)</dt><dd>${soles(r.imp)}</dd><dt class="t">Total</dt><dd class="t">${soles(r.total)}</dd></dl>`;
+  return r;
+}
+
+function avisar(id, texto, mal) { $(id).textContent = texto; $(id).classList.toggle('mal', !!mal); }
+
+function lista_para_enviar(pedirNombre) {
+  const r = pintar();
+  if (!r.lineas.length) { avisar('aviso', 'Agrega al menos un producto.', true); document.querySelector('.cantidad input').focus(); return null; }
+  if (pedirNombre && !$('nombre').value.trim()) { avisar('aviso', 'Escribe tu nombre para enviar la cotización.', true); $('nombre').focus(); return null; }
+  return r;
+}
+
+$('enviar').onclick = () => {
+  const r = lista_para_enviar(true); if (!r) return;
+  const quien = $('nombre').value.trim(), cliente = $('cliente').value.trim();
+  if (!enviada) {
+    enviada = siguiente();
+    lista.push({ num: enviada, quien, cliente, total: r.total, fecha: Date.now(), estado: 'Sin respuesta' });
+    guardar();
+  }
+  abrirWhatsApp([`Cotización ${numero(enviada)} de ${DATOS.empresa}`, `Para: ${[quien, cliente].filter(Boolean).join(', ')}`, '',
+    ...r.lineas.map(l => `${l.cant} x ${l.p.nombre}: ${soles(l.total)}`), '',
+    `Subtotal: ${soles(r.sub)}`, `IGV: ${soles(r.imp)}`, `Total: ${soles(r.total)}`, $('h-validez').textContent].join('\n'));
+  avisar('aviso', `Cotización ${numero(enviada)} registrada. Termina el envío en WhatsApp.`);
+  pintar();
+};
+$('pdf').onclick = () => { if (lista_para_enviar(false)) { avisar('aviso', ''); window.print(); } };
+
+$('productos').addEventListener('click', e => {
+  const b = e.target.closest('[data-paso]'); if (!b) return;
+  const i = b.parentNode.querySelector('input');
+  i.value = (parseInt(i.value) || 0) + Number(b.dataset.paso);
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+});
+$('productos').addEventListener('input', e => {
+  const n = Math.min(9999, Math.max(0, parseInt(e.target.value) || 0));
+  if (e.target.value !== '') e.target.value = n;
+  cant[e.target.closest('.producto').dataset.id] = n;
+  enviada = null; avisar('aviso', ''); pintar();
+});
+for (const id of ['nombre', 'cliente']) $(id).oninput = () => { enviada = null; avisar('aviso', ''); pintar(); };
+
+const dias = c => Math.floor((Date.now() - c.fecha) / DIA);
+const urge = c => c.estado === 'Sin respuesta' && dias(c) >= 2;
+function pintarLista() {
+  const n = lista.filter(urge).length;
+  $('s-titulo').textContent = n ? `${n} ${n === 1 ? 'cotización espera' : 'cotizaciones esperan'} que les escribas` : 'Todas las cotizaciones están al día';
+  $('filas').innerHTML = [...lista].sort((a, b) => urge(b) - urge(a) || (urge(a) ? a.fecha - b.fecha : b.fecha - a.fecha)).map(c => {
+    const d = dias(c);
+    return `<tr class="${urge(c) ? 'urge' : ''}"><td>${numero(c.num)}</td><td>${esc(c.quien)}<small>${esc(c.cliente)}</small></td><td class="n">${soles(c.total)}</td>
+      <td>${d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : `Hace ${d} días`}</td>
+      <td><select data-num="${c.num}" aria-label="Estado de la cotización ${c.num}">${['Sin respuesta', 'Aceptada', 'Perdida'].map(s => `<option${s === c.estado ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td>${c.estado === 'Sin respuesta' ? `<button type="button" class="boton" data-recordar="${c.num}">Escribir por WhatsApp</button>` : ''}</td></tr>`;
+  }).join('');
+}
+$('filas').onchange = e => {
+  const c = lista.find(x => x.num == e.target.dataset.num); c.estado = e.target.value; guardar(); pintarLista();
+  avisar('aviso-s', `Cotización ${numero(c.num)}: ${c.estado.toLowerCase()}.`);
+};
+$('filas').onclick = e => {
+  const b = e.target.closest('[data-recordar]'); if (!b) return;
+  const c = lista.find(x => x.num == b.dataset.recordar);
+  abrirWhatsApp(`Hola, ${c.quien}. Te escribo de ${DATOS.empresa} por la cotización ${numero(c.num)} de ${soles(c.total)}. ¿Tienes alguna duda o quieres ajustar las cantidades?`);
+};
+
+document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-vista]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('cotizar').hidden = b.dataset.vista !== 'cotizar';
+  $('seguimiento').hidden = b.dataset.vista !== 'seguimiento';
+  pintarLista();
+});
+
+document.documentElement.style.setProperty('--marca', DATOS.color);
+document.documentElement.style.setProperty('--sobre', DATOS.textoColor);
+document.title = 'Cotizador de ' + DATOS.empresa;
+$('empresa').textContent = $('h-empresa').textContent = DATOS.empresa;
+$('rubro').textContent = DATOS.rubro;
+pintarProductos(); pintar(); pintarLista();
+</script>
+</body>
+</html>
